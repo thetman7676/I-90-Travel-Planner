@@ -13,6 +13,6 @@ Enter a departure time and it shows:
 
 ## On your phone
 
-Open the link in Chrome, then tap the menu (⋮) and choose **Add to Home screen**. Open it once while you have signal before you leave. It saves the latest forecast and still works in dead zones, showing how old the forecast is.
+Open the link in Chrome and tap **Install** (or menu ⋮ → **Install app** / **Add to Home screen**, depending on your Chrome version). Open it once while you have signal before you leave. It saves the latest forecast and still works in dead zones, showing how old the forecast is.
 
 Forecast data comes from api.weather.gov. Drive times are estimates; always check WSDOT, Idaho 511 and Montana 511 before each pass.
