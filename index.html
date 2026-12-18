@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>I-90 winter trip planner</title>
+<meta name="claude:search" content="A trip planner for driving I-90 west from Bozeman to Maple Valley in winter. Enter a departure time and it estimates when you reach each mountain pass and pulls the live National Weather Service forecast for that hour, plans fuel stops and cost, shows sunrise and sunset and whether each pass is crossed in the dark, and keeps the last forecast for no-signal stretches. Includes a packing checklist, backup overnight stops and a printable trip sheet.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#16191c">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#1f2327);--ink:light-dark(#111,#eef1f3);--mute:light-dark(#4d5660,#9aa4ad);--line:light-dark(#b9c2ca,#30363c);--red:#e8251a;--amber:light-dark(#8a5200,#ffb13d);--night:light-dark(#2a3440,#0d1013)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,"Segoe UI",sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(28px,4vw,44px)}
+h2{font-size:24px}
+a{color:inherit}
+main{max-width:1240px;margin:0 auto;padding:16px 16px 48px}
+header{display:grid;gap:8px;margin-bottom:14px}
+header p{margin:0;color:var(--mute);max-width:75ch}
+nav{display:flex;gap:6px 16px;flex-wrap:wrap;overflow-x:auto;font-size:14px;margin-bottom:14px}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;align-items:end}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+label.chk{display:flex;gap:8px;align-items:center;color:var(--ink);min-height:44px}
+input{font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+input[type=checkbox]{min-height:0;width:20px;height:20px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--panel);cursor:pointer}
+button.alt{background:transparent;color:var(--ink)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1}
+#banner{margin:12px 0;padding:10px 12px;border-radius:8px;font-size:15px;background:var(--panel);border:1px solid var(--line)}
+#banner.warn{border:2px solid var(--amber)}
+#banner.err{border:2px solid var(--red)}
+.route{display:flex;flex-wrap:wrap;gap:6px 0;margin:14px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.stop{flex:1 1 120px;padding:6px 10px;border-left:3px solid var(--line);font-size:14px}
+.stop.pass{border-left-color:var(--red)}
+.stop.fuel{border-left-color:var(--amber)}
+.stop b{display:block;font-size:15px}
+.stop span{color:var(--mute);display:block}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 6px;border-radius:4px;background:var(--bg);margin-top:2px}
+.tag.dark{background:var(--night);color:#eef1f3}
+.tag.swap{background:var(--amber);color:#111}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:12px;align-content:start}
+.card .top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.eta{font-family:"Inter Tight",sans-serif;font-size:22px;text-align:end}
+.meta{color:var(--mute);font-size:14px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.num{border-top:2px solid var(--line);padding-top:6px}
+.num b{display:block;font-family:"Inter Tight",sans-serif;font-size:24px}
+.num span{font-size:13px;color:var(--mute)}
+.hot{border-top-color:var(--red)}.hot b{color:var(--red)}
+.alert{border:2px solid var(--red);border-radius:8px;padding:8px 10px;font-size:14px}
+.alert.later{border-color:var(--amber)}
+.alert b{color:var(--red)}.alert.later b{color:var(--amber)}
+.txt{font-size:15px;margin:0}
+.hrs{display:flex;gap:4px;overflow-x:auto;padding-bottom:4px}
+.hr{flex:0 0 58px;text-align:center;font-size:12px;border-radius:6px;padding:4px 2px;background:var(--bg)}
+.hr.now{outline:2px solid var(--red)}
+.hr i{display:block;font-style:normal;font-weight:600;font-size:14px}
+.links{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);font-size:14px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-family:"Inter Tight",sans-serif}
+tr.plan td{background:light-dark(#fff3d6,#3a2c10)}
+.scroll{overflow-x:auto}
+section{margin-top:30px;display:grid;gap:10px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px}
+.big{font-family:"Inter Tight",sans-serif;font-size:34px;line-height:1.1}
+ul{margin:0;padding-left:20px}
+.list label{display:flex;gap:10px;align-items:flex-start;color:var(--ink);padding:6px 0;font-size:15px}
+.list input{margin-top:3px}
+footer{margin-top:30px;color:var(--mute);font-size:13px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media print{.ctl,nav,#banner button,.noprint{display:none!important}body{background:#fff;color:#000;font-size:12px}.card,table,.route{border-color:#999;break-inside:avoid}.hrs{flex-wrap:wrap}section{break-inside:auto}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+<header>
+<h1>Bozeman to Maple Valley, pass by pass</h1>
+<p>Pick when you leave. The page works out when you reach each pass, fuel stop and town, pulls the National Weather Service forecast for each pass at that hour, and keeps the last forecast on this computer so it still works with no signal.</p>
+</header>
+<nav class="noprint"><a href="#passes">Passes</a><a href="#compare">Compare departures</a><a href="#fuel">Fuel</a><a href="#sun">Daylight</a><a href="#backup">If a pass closes</a><a href="#pack">Checklist</a><a href="#rules">Chain rules and phone numbers</a></nav>
+
+<form class="ctl" id="f">
+<label>Leave Bozeman (Mountain time)<input type="datetime-local" id="dep" value="2026-12-19T18:30"></label>
+<label>Average moving speed, mph<input type="number" id="mph" value="60" min="25" max="80" step="1"></label>
+<label>Minutes per fuel stop<input type="number" id="fmin" value="15" min="5" max="90" step="5"></label>
+<label>Meal break, minutes<input type="number" id="meal" value="30" min="0" max="180" step="5"></label>
+<label>Swap drivers every, hours<input type="number" id="swap" value="3" min="0" max="10" step="0.5"></label>
+<label>Highway mpg, winter (EPA: 21 hwy, 18 combined)<input type="number" id="mpg" value="19" min="8" max="30" step="0.5"></label>
+<label>Tank, gallons (MDX: 21.0)<input type="number" id="tank" value="21" min="10" max="40" step="0.5"></label>
+<label>Refuel when tank reaches<input type="number" id="res" value="50" min="10" max="75" step="5" title="percent"></label>
+<label>Premium, Montana $/gal<input type="number" id="pMT" value="3.97" step="0.01"></label>
+<label>Premium, Idaho $/gal<input type="number" id="pID" value="3.77" step="0.01"></label>
+<label>Premium, Washington $/gal<input type="number" id="pWA" value="4.73" step="0.01"></label>
+<label class="chk"><input type="checkbox" id="idfill" checked> Fill up in Idaho before Washington</label>
+<div class="row">
+<button type="button" class="alt" data-d="2026-12-19T18:30">Sat 6:30 PM</button>
+<button type="button" class="alt" data-d="2026-12-20T04:00">Sun 4:00 AM</button>
+<button type="button" class="alt" data-d="2026-12-20T06:00">Sun 6:00 AM</button>
+<button type="button" class="alt" data-s="68">Dry 68 mph</button>
+<button type="button" class="alt" data-s="58">Wet 58 mph</button>
+<button type="button" class="alt" data-s="45">Snowy 45 mph</button>
+<button type="submit">Update</button>
+<button type="button" class="alt" id="reload">Refetch NWS</button>
+<button type="button" class="alt" id="print">Print trip sheet</button>
+</div>
+</form>
+
+<div id="banner">Loading…</div>
+<div class="route" id="route"></div>
+
+<section id="passes"><h2>The passes at your hour</h2><div class="cards" id="cards"></div></section>
+
+<section id="compare">
+<h2>Compare departures</h2>
+<p class="meta">Same speed, stops and fuel plan as above. Snow is the NWS total for the 12 hours before you reach each pass, which is roughly what will be on the road.</p>
+<div class="scroll"><table id="cmp"></table></div>
+</section>
+
+<section id="fuel">
+<h2>Fuel plan</h2>
+<div class="two">
+<div class="card"><div class="big" id="fuelTotal"></div><p class="txt meta" id="fuelNote"></p></div>
+<div class="card"><h3>At every fuel stop</h3><ul>
+<li>Check the oil on level ground after the engine has been off a few minutes. Top up with your Mobil 1 5W-20 if it's at or below the lower mark.</li>
+<li>Look under the car for fresh drips while you're parked.</li>
+<li>Clear snow and ice off lights, sensors and the windshield, and top up winter washer fluid.</li>
+<li>Swap drivers here if it's marked.</li></ul></div>
+</div>
+<div class="scroll"><table class="stack" id="fuelTbl"></table></div>
+<p class="meta">Your MDX requires premium. Prices are <a href="https://gasprices.aaa.com/" target="_blank" rel="noopener">AAA</a> state averages for premium on Dec 17, 2026. Mileage starts from the EPA rating for the 2012 MDX (16 city, 21 highway, 18 combined, per <a href="https://acuranews.com/en-US/releases/release-d6610fb77fdd4e4695d8f368e58ba2df-2012-acura-mdx-specifications" target="_blank" rel="noopener">Acura's 2012 specs</a>), set to 19 to allow for cold, snow and a loaded car. Stations on I-90 often run higher. Check <a href="https://www.gasbuddy.com/" target="_blank" rel="noopener">GasBuddy</a> or <a href="https://gasprices.aaa.com/" target="_blank" rel="noopener">AAA</a> before you go and type in better numbers. The planned stops are the farthest fuel towns you can reach without dropping below your refuel point. The plan picks bigger towns where it can, since small-town stations can close overnight.</p>
+</section>
+
+<section id="sun">
+<h2>Daylight</h2>
+<div class="two" id="sunBox"></div>
+<p class="meta">Worked out on this page from the date and location (NOAA solar formulas), so it works offline. Civil twilight is when it's light enough to see without headlights.</p>
+</section>
+
+<section id="backup">
+<h2>If a pass closes or it gets bad</h2>
+<div class="cards" id="backupBox"></div>
+</section>
+
+<section id="pack">
+<h2>Before you leave</h2>
+<div class="two">
+<div class="card list" id="packList"></div>
+<div class="card"><h3>No-signal stretches</h3>
+<p class="txt">Cell coverage gets patchy in the mountains, especially between Missoula and Lookout Pass and on the passes themselves. This page keeps the last forecast it fetched. If you'll use it on the road, open it once while you still have signal so it saves the newest forecast, and print or save the trip sheet as a PDF to your phone. Dial 511 whenever you have a bar for the latest road report.</p>
+<p class="txt" id="cacheInfo"></p></div>
+</div>
+</section>
+
+<section id="rules">
+<h2>Chain rules and phone numbers</h2>
+<div class="two">
+<div class="card"><h3>Snoqualmie chain rules for your MDX</h3>
+<p class="txt">Under Washington's rule (<a href="https://lawfilesext.leg.wa.gov/Law/WACArchive/2024/htm/WAC%20204%20-%2024%20%20CHAPTER/WAC%20204%20-%2024%20-050.htm" target="_blank" rel="noopener">WAC 204-24-050</a>), when "chains required" is posted, all-wheel-drive vehicles are exempt <b>only if</b> they have approved traction tires and carry chains for at least one set of drive tires. So you have to carry chains even though the SH-AWD usually won't need to put them on. When "traction tires required" is posted, you need traction-rated tires (M+S or snowflake) or chains.</p>
+<p class="txt">Montana and Idaho post chain advisories on I-90 too. Check <a href="https://511mt.net" target="_blank" rel="noopener">Montana 511</a> and <a href="https://511.idaho.gov/" target="_blank" rel="noopener">Idaho 511</a>.</p></div>
+<div class="card"><h3>Phone numbers</h3><ul>
+<li><b>911</b>: emergency, any state.</li>
+<li><b>511</b>: road conditions in Montana, Idaho and Washington. Dial it in the state you're in.</li>
+<li><a href="https://wsdot.com/travel/real-time/mountainpasses/snoqualmie" target="_blank" rel="noopener">WSDOT Snoqualmie Pass page</a>: closures, restrictions and cameras.</li>
+<li><a href="https://www.mdt.mt.gov/travinfo/" target="_blank" rel="noopener">MDT travel info</a>: Homestake and western Montana cameras.</li></ul></div>
+</div>
+</section>
+
+<footer>
+<p>Forecasts come from the National Weather Service API (api.weather.gov): the hourly forecast, gridpoint snowfall and active alerts for each pass's coordinates. Drive times are estimates from I-90 mileposts and your speed. Chain-ups, closures and slow traffic will push them later, and NWS forecasts the weather, not whether the road is open.</p>
+</footer>
+</main>
+
+<script>
+{
+const MT='America/Denver',PT='America/Los_Angeles';
+// miles west of Bozeman (I-90 exit 306), from I-90 mileposts. st = state for fuel price.
+const PLACES=[
+ {n:'Bozeman',mi:0,tz:MT,lat:45.68,lon:-111.04},
+ {n:'Whitehall',mi:57,tz:MT,fuel:1,st:'MT',lat:45.87,lon:-112.1},
+ {n:'Homestake Pass',mi:73,tz:MT,pass:1,lat:45.9208,lon:-112.4083,ft:'6,329',mp:'MT MP 233',
+  roads:[['Montana 511','https://511mt.net'],['MDT cameras','https://www.mdt.mt.gov/travinfo/']]},
+ {n:'Butte',mi:79,tz:MT,fuel:1,st:'MT',big:1,lat:46.0,lon:-112.53},
+ {n:'Deer Lodge',mi:122,tz:MT,fuel:1,st:'MT',lat:46.4,lon:-112.73},
+ {n:'Drummond',mi:153,tz:MT,fuel:1,st:'MT',lat:46.67,lon:-113.15},
+ {n:'Missoula',mi:205,tz:MT,fuel:1,st:'MT',big:1,lat:46.87,lon:-114.0},
+ {n:'Superior',mi:259,tz:MT,fuel:1,st:'MT',lat:47.19,lon:-114.89},
+ {n:'St. Regis',mi:273,tz:MT,fuel:1,st:'MT',lat:47.3,lon:-115.1},
+ {n:'Lookout Pass',mi:306,tz:MT,pass:1,lat:47.4568,lon:-115.6972,ft:'4,710',mp:'MT/ID line, ID MP 73',note:'Clocks go back an hour to Pacific here',
+  roads:[['Idaho 511','https://511.idaho.gov/'],['Montana 511','https://511mt.net']]},
+ {n:'Wallace',mi:318,tz:PT,fuel:1,st:'ID',lat:47.47,lon:-115.93},
+ {n:'Kellogg',mi:330,tz:PT,fuel:1,st:'ID',big:1,lat:47.54,lon:-116.13},
+ {n:'Fourth of July Pass',mi:351,tz:PT,pass:1,lat:47.546,lon:-116.503,ft:'3,080',mp:'ID MP 28',
+  roads:[['Idaho 511','https://511.idaho.gov/']]},
+ {n:'Coeur d\'Alene',mi:366,tz:PT,fuel:1,st:'ID',big:1,lat:47.68,lon:-116.78},
+ {n:'Post Falls',mi:374,tz:PT,fuel:1,st:'ID',big:1,lat:47.71,lon:-116.95},
+ {n:'Spokane',mi:397,tz:PT,fuel:1,st:'WA',big:1,lat:47.66,lon:-117.42},
+ {n:'Ritzville',mi:457,tz:PT,fuel:1,st:'WA',lat:47.13,lon:-118.38},
+ {n:'Moses Lake',mi:499,tz:PT,fuel:1,st:'WA',big:1,lat:47.13,lon:-119.28},
+ {n:'George',mi:529,tz:PT,fuel:1,st:'WA',lat:47.08,lon:-119.86},
+ {n:'Ellensburg',mi:569,tz:PT,fuel:1,st:'WA',big:1,lat:46.99,lon:-120.55},
+ {n:'Cle Elum',mi:594,tz:PT,fuel:1,st:'WA',lat:47.2,lon:-120.94},
+ {n:'Snoqualmie Pass',mi:626,tz:PT,pass:1,lat:47.4245,lon:-121.4137,ft:'3,015',mp:'WA MP 52',
+  roads:[['WSDOT Snoqualmie Pass','https://wsdot.com/travel/real-time/mountainpasses/snoqualmie']]},
+ {n:'North Bend',mi:647,tz:PT,fuel:1,st:'WA',lat:47.49,lon:-121.78},
+ {n:'Maple Valley',mi:669,tz:PT,note:'via SR-18 from I-90 exit 25',lat:47.39,lon:-122.05}
+];
+const END=669,PRESETS=['2026-12-19T18:30','2026-12-20T04:00','2026-12-20T06:00'];
+const API='https://api.weather.gov',KEY='i90trip.v1';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return JSON.parse(localStorage.getItem(KEY+k))}catch{return null}},set(k,v){try{localStorage.setItem(KEY+k,JSON.stringify(v));return true}catch{return false}}};
+let data=store.get('.nws')||{},fetchedAt=store.get('.at');
+
+// ---- time helpers
+function tzOffset(ms,tz){
+ const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(new Date(ms)).map(x=>[x.type,x.value]));
+ return Date.UTC(+p.year,p.month-1,+p.day,+p.hour,+p.minute,+p.second)-ms;
+}
+function wallToUtc(s,tz){
+ const [d,t]=s.split('T'),[y,m,dd]=d.split('-').map(Number),[h,mi]=(t||'0:0').split(':').map(Number);
+ const g=Date.UTC(y,m-1,dd,h,mi);let u=g-tzOffset(g,tz);u=g-tzOffset(u,tz);return u;
+}
+const fmt=(ms,tz,o)=>new Intl.DateTimeFormat('en-US',Object.assign({timeZone:tz,weekday:'short',hour:'numeric',minute:'2-digit',timeZoneName:'short'},o)).format(new Date(ms));
+const clock=(ms,tz)=>new Intl.DateTimeFormat('en-US',{timeZone:tz,hour:'numeric',minute:'2-digit'}).format(new Date(ms));
+const hr=(ms,tz)=>new Intl.DateTimeFormat('en-US',{timeZone:tz,hour:'numeric'}).format(new Date(ms));
+const ago=ms=>{const m=Math.round((Date.now()-ms)/6e4);return m<60?m+' min ago':m<2880?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
+
+// ---- sun (NOAA-style approximation)
+const R=Math.PI/180;
+function sunElev(ms,lat,lon){
+ const d=ms/864e5-10957.5,g=(357.529+0.98560028*d)*R,q=280.459+0.98564736*d;
+ const L=(q+1.915*Math.sin(g)+0.02*Math.sin(2*g))*R,e=(23.439-3.6e-7*d)*R;
+ const ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)),dec=Math.asin(Math.sin(e)*Math.sin(L));
+ const gmst=((18.697374558+24.06570982441908*d)%24+24)%24;
+ const H=(gmst*15+lon)*R-ra;
+ return Math.asin(Math.sin(lat*R)*Math.sin(dec)+Math.cos(lat*R)*Math.cos(dec)*Math.cos(H))/R;
+}
+function sunDay(ms,p){
+ const dstr=new Intl.DateTimeFormat('en-CA',{timeZone:p.tz}).format(new Date(ms));
+ const start=wallToUtc(dstr+'T00:00',p.tz),r={};
+ const cross=(lvl,up)=>{for(let t=start;t<start+864e5;t+=3e5){const a=sunElev(t,p.lat,p.lon)-lvl,b=sunElev(t+3e5,p.lat,p.lon)-lvl;if(up?a<0&&b>=0:a>=0&&b<0)return t+3e5*a/(a-b)}return null};
+ return{dawn:cross(-6,1),rise:cross(-0.833,1),set:cross(-0.833,0),dusk:cross(-6,0),day:dstr};
+}
+const light=(ms,p)=>{const e=sunElev(ms,p.lat,p.lon);return e>-0.833?'Daylight':e>-6?'Twilight':'Dark'};
+
+// ---- plan
+const num=(id,d)=>{const v=parseFloat($(id).value);return isFinite(v)?v:d};
+function fuelPlan(){
+ const mpg=num('mpg',19),tank=num('tank',21),res=num('res',50)/100,range=tank*(1-res)*mpg,idf=$('idfill').checked;
+ const towns=PLACES.filter(p=>p.fuel),stops=[];let pos=0,guard=0;
+ while(END-pos>range&&guard++<20){
+  const reach=towns.filter(t=>t.mi>pos&&t.mi-pos<=range);
+  if(!reach.length){stops.push({warn:`No fuel town within ${Math.round(range)} miles of mile ${pos}. Lower the refuel point.`});break}
+  const big=reach.filter(t=>t.big);let next=(big.length?big:reach).at(-1);
+  if(idf&&pos<374&&next.mi>379){const pf=reach.find(t=>t.n=='Post Falls');if(pf)next=pf}
+  stops.push(next);pos=next.mi;
+ }
+ return{stops,range,mpg,tank};
+}
+function schedule(depStr){
+ const mph=Math.max(20,num('mph',60)),fp=fuelPlan(),fs=new Set(fp.stops.map(s=>s.n));
+ const fmin=num('fmin',15),meal=num('meal',0),swapH=num('swap',0);
+ const t0=wallToUtc(depStr,MT),midMi=END/2;
+ const mealAt=fp.stops.filter(s=>s.n).reduce((a,s)=>!a||Math.abs(s.mi-midMi)<Math.abs(a.mi-midMi)?s:a,null);
+ let t=t0,last=0,lastSwap=t0;const out=[];
+ for(const p of PLACES){
+  t+=(p.mi-last)/mph*3600e3;last=p.mi;
+  const o={...p,at:t,fstop:fs.has(p.n)};
+  if(o.fstop){
+   o.meal=mealAt&&mealAt.n==p.n&&meal>0;
+   if(swapH>0&&t-lastSwap>=swapH*3600e3*0.85){o.swap=1;lastSwap=t}
+   t+=(fmin+(o.meal?meal:0))*60e3;o.leave=t;
+  }
+  out.push(o);
+ }
+ return out;
+}
+
+// ---- NWS
+async function get(url){
+ for(let i=0;i<3;i++){
+  try{const r=await fetch(url,{headers:{Accept:'application/geo+json'}});if(r.ok)return r.json();if(r.status<500)throw new Error('HTTP '+r.status)}
+  catch(e){if(i==2)throw e}
+  await new Promise(r=>setTimeout(r,800*(i+1)));
+ }
+ throw new Error('NWS did not answer');
+}
+const LAYERS=['snowfallAmount','windGust','snowLevel','iceAccumulation'];
+async function loadPass(p){
+ const pr=(await get(`${API}/points/${p.lat},${p.lon}`)).properties;
+ const [hourly,grid,daily,alerts]=await Promise.all([
+  get(pr.forecastHourly),get(pr.forecastGridData),get(pr.forecast).catch(()=>null),
+  get(`${API}/alerts/active?point=${p.lat},${p.lon}`).catch(()=>({features:[]}))
+ ]);
+ const g={};for(const k of LAYERS)g[k]=grid.properties[k];
+ return{office:pr.gridId,hourly:hourly.properties.periods.map(h=>({startTime:h.startTime,endTime:h.endTime,temperature:h.temperature,shortForecast:h.shortForecast,windSpeed:h.windSpeed,pop:h.probabilityOfPrecipitation?.value})),
+  grid:g,daily:(daily?.properties?.periods||[]).map(d=>({name:d.name,startTime:d.startTime,endTime:d.endTime,detailedForecast:d.detailedForecast})),
+  alerts:alerts.features.map(f=>{const a=f.properties;return{event:a.event,headline:a.headline,onset:a.onset||a.effective,ends:a.ends||a.expires}}),at:Date.now()};
+}
+async function loadAll(){
+ setBanner('Fetching the latest National Weather Service forecasts…','');
+ const passes=PLACES.filter(p=>p.pass);
+ const res=await Promise.allSettled(passes.map(loadPass));
+ const bad=[];
+ res.forEach((r,i)=>{if(r.status=='fulfilled')data[passes[i].n]=r.value;else bad.push(passes[i].n)});
+ if(bad.length<passes.length){fetchedAt=Date.now();store.set('.nws',data);store.set('.at',fetchedAt)}
+ render();
+ if(bad.length==passes.length)setBanner(fetchedAt?`No connection to the Weather Service right now. Showing the forecast saved ${ago(fetchedAt)} (${fmt(fetchedAt,MT,{month:'short',day:'numeric'})}).`:'No connection to the Weather Service and no saved forecast yet. Open this page once while online.',fetchedAt?'warn':'err');
+ else if(bad.length)setBanner(`Couldn't refresh ${bad.join(', ')}${bad.some(n=>data[n])?' (showing saved data for it)':''}. Try Refetch in a minute; the API has hiccups.`,'warn');
+ else setBanner(`Forecast up to date, fetched ${fmt(fetchedAt,MT,{month:'short',day:'numeric'})} and saved for offline use.`,'');
+}
+function setBanner(t,c){$('banner').className=c;$('banner').textContent=t;$('cacheInfo').textContent=fetchedAt?`Saved forecast on this computer: fetched ${fmt(fetchedAt,MT,{month:'short',day:'numeric'})} (${ago(fetchedAt)}).`:'No forecast saved yet.'}
+
+// ---- forecast math
+function dur(s){const m=/P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?/.exec(s)||[];return((+m[1]||0)*24+(+m[2]||0)+(+m[3]||0)/60)*3600e3}
+const series=l=>(l?.values||[]).map(v=>{const [s,d]=v.validTime.split('/'),a=Date.parse(s);return{a,b:a+dur(d),v:v.value}});
+function sumIn(l,a,b){let t=0;for(const x of series(l)){if(x.v==null)continue;const o=Math.min(b,x.b)-Math.max(a,x.a);if(o>0)t+=x.v*o/(x.b-x.a)}return t}
+function valAt(l,ms){for(const x of series(l))if(ms>=x.a&&ms<x.b)return x.v;return null}
+const mmIn=mm=>mm/25.4;
+const inch=mm=>{const v=mmIn(mm);return v<0.05?'0"':v<1?v.toFixed(1)+'"':Math.round(v)+'"'};
+const periodAt=(l,ms)=>l.find(x=>ms>=Date.parse(x.startTime)&&ms<Date.parse(x.endTime));
+function summary(p){
+ const d=data[p.n];if(!d)return null;
+ const g=d.grid,h=periodAt(d.hourly,p.at),gust=valAt(g.windGust,p.at),sl=valAt(g.snowLevel,p.at);
+ return{d,h,snow12:sumIn(g.snowfallAmount,p.at-432e5,p.at),snowNear:sumIn(g.snowfallAmount,p.at-108e5,p.at+108e5),ice:sumIn(g.iceAccumulation,p.at-216e5,p.at+108e5),
+  gust:gust==null?null:Math.round(gust*0.621),sl:sl==null?null:Math.round(sl*3.281/100)*100,
+  act:d.alerts.filter(a=>p.at>=Date.parse(a.onset)&&p.at<=Date.parse(a.ends))};
+}
+
+// ---- render
+function render(){
+ saveInputs();
+ const s=schedule($('dep').value),fp=fuelPlan();
+ $('route').innerHTML=s.filter(p=>p.pass||p.fstop||p.mi==0||p.mi==END||p.n=='Ellensburg').map(p=>{
+  const l=light(p.at,p);
+  return`<div class="stop${p.pass?' pass':p.fstop?' fuel':''}"><b>${esc(p.n)}</b><span>${fmt(p.at,p.tz)}</span><span>mile ${p.mi}${p.fstop?' · fuel'+(p.meal?' + meal':''):''}</span>${l!='Daylight'?`<span class="tag dark">${l}</span>`:''}${p.swap?' <span class="tag swap">Swap drivers</span>':''}</div>`}).join('');
+ $('cards').innerHTML=s.filter(p=>p.pass).map(card).join('');
+ renderCompare();renderFuel(s,fp);renderSun(s);renderBackup(s);
+}
+function renderCompare(){
+ const passes=PLACES.filter(p=>p.pass);
+ $('cmp').innerHTML=`<tr><th>Leave</th>${passes.map(p=>`<th>${esc(p.n)}</th>`).join('')}<th>Arrive Maple Valley</th></tr>`+PRESETS.map(dep=>{
+  const sc=schedule(dep),end=sc.at(-1);
+  return`<tr><td>${fmt(wallToUtc(dep,MT),MT,{timeZoneName:undefined})}</td>${sc.filter(p=>p.pass).map(p=>{const x=summary(p),l=light(p.at,p);
+   const base=`${fmt(p.at,p.tz)}${l!='Daylight'?' · '+l.toLowerCase():''}`;
+   if(!x)return`<td>${base}<br>no data</td>`;
+   return`<td>${base}<br>${x.h?esc(x.h.temperature+'°F, '+x.h.shortForecast):'past forecast range'}<br>Snow prior 12 h: <b>${inch(x.snow12)}</b>${x.act.length?`<br><b style="color:var(--red)">${esc(x.act.map(a=>a.event).join(', '))}</b>`:''}</td>`}).join('')}<td>${fmt(end.at,PT)}<br>${light(end.at,end).toLowerCase()}</td></tr>`}).join('');
+}
+function renderFuel(s,fp){
+ const price={MT:num('pMT',3.97),ID:num('pID',3.77),WA:num('pWA',4.73)};
+ let last=0,cost=0,gal=0;const rows=[];
+ const planned=new Set(fp.stops.map(x=>x.n));
+ for(const p of s.filter(p=>p.fuel)){
+  let buy='';
+  if(planned.has(p.n)){const g=(p.mi-last)/fp.mpg;gal+=g;cost+=g*price[p.st];buy=`${g.toFixed(1)} gal, about $${(g*price[p.st]).toFixed(0)}`;last=p.mi}
+  rows.push({p,buy});
+ }
+ const tail=(END-last)/fp.mpg;gal+=tail;cost+=tail*price.WA;
+ const warn=fp.stops.find(x=>x.warn);
+ $('fuelTotal').textContent=`About $${Math.round(cost)} for ${Math.round(gal)} gallons`;
+ $('fuelNote').textContent=(warn?warn.warn+' ':'')+`At ${fp.mpg} mpg and a ${fp.tank}-gallon tank, refueling at ${num('res',50)}% gives you about ${Math.round(fp.range)} miles between stops. Total includes refilling in Maple Valley. Planned stops: ${fp.stops.filter(x=>x.n).map(x=>x.n).join(', ')||'none'}.`;
+ $('fuelTbl').innerHTML=`<thead><tr><th>Town</th><th>Mile</th><th>State</th><th>You get there</th><th>Plan</th></tr></thead><tbody>`+rows.map(({p,buy})=>`<tr class="${buy?'plan':''}"><td>${esc(p.n)}${p.big?'':' <span class="meta">(small)</span>'}</td><td>${p.mi}</td><td>${p.st}</td><td>${fmt(p.at,p.tz)}${light(p.at,p)=='Dark'?' · dark':''}</td><td>${buy?'<b>Fuel stop</b>, '+buy+(p.meal?', meal break':'')+(p.swap?', swap drivers':''):''}</td></tr>`).join('')+'</tbody>';
+}
+function renderSun(s){
+ const a=s[0],z=s.at(-1),lines=[a,z].map(p=>{const d=sunDay(p.at,p);return`<div class="card"><h3>${esc(p.n)}, ${esc(new Date(d.day+'T12:00').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'}))}</h3>
+ <div class="nums"><div class="num"><b>${d.rise?clock(d.rise,p.tz):'–'}</b><span>Sunrise (light from ${d.dawn?clock(d.dawn,p.tz):'–'})</span></div><div class="num"><b>${d.set?clock(d.set,p.tz):'–'}</b><span>Sunset (dark by ${d.dusk?clock(d.dusk,p.tz):'–'})</span></div></div>
+ <p class="txt meta">You ${p.mi?'arrive':'leave'} ${fmt(p.at,p.tz)}, in ${light(p.at,p).toLowerCase()}.</p></div>`});
+ const ps=s.filter(p=>p.pass);
+ lines.push(`<div class="card"><h3>Each pass in the light or the dark</h3><ul>${ps.map(p=>`<li><b>${esc(p.n)}</b>: ${light(p.at,p)} at ${clock(p.at,p.tz)}</li>`).join('')}</ul><p class="txt meta">${ps.filter(p=>light(p.at,p)=='Dark').length} of ${ps.length} passes in the dark with this departure.</p></div>`);
+ $('sunBox').innerHTML=lines.join('');
+}
+function renderBackup(s){
+ const at=n=>s.find(p=>p.n==n);
+ const B=[
+  ['Missoula','Before Lookout Pass','If Lookout or the Idaho side is closed or getting heavy snow, Missoula is the last big town with lots of hotels and fuel. St. Regis and Superior are small.'],
+  ['Coeur d\'Alene','After Lookout and Fourth of July','A good place to stop if the Idaho passes were rough, or to wait for daylight before the long run across Washington. Fill up in Idaho here; Washington gas costs more.'],
+  ['Ellensburg','Before Snoqualmie Pass','If WSDOT closes Snoqualmie, wait here or in Cle Elum, not at the pass. Closures for avalanche control or spinouts often last a few hours. Check the WSDOT pass page and 511 before you leave Ellensburg.']
+ ];
+ $('backupBox').innerHTML=B.map(([n,when,txt])=>{const p=at(n);return`<div class="card"><div class="top"><div><h3>${esc(n)}</h3><div class="meta">${when} · mile ${p.mi}</div></div><div class="eta">${fmt(p.at,p.tz)}</div></div><p class="txt">${txt}</p></div>`}).join('')+
+ `<div class="card"><h3>Rules of thumb</h3><ul><li>Don't start a pass with less than half a tank. You may sit in a closure with the engine running for heat.</li><li>If a Winter Storm Warning covers a pass when you'd arrive, consider waiting it out in the town before it.</li><li>Over the night, swap drivers at fuel stops so the one driving the passes is rested.</li></ul></div>`;
+}
+function card(p){
+ const x=summary(p),q=`lat=${p.lat}&lon=${p.lon}`,l=light(p.at,p);
+ const links=[['NWS 7-day forecast',`https://forecast.weather.gov/MapClick.php?${q}`],['NWS hourly graph',`https://forecast.weather.gov/MapClick.php?${q}&FcstType=graphical`]]
+  .concat(x?[[`Forecast discussion (${x.d.office})`,`https://forecast.weather.gov/product.php?site=NWS&issuedby=${x.d.office}&product=AFD`]]:[]).concat(p.roads);
+ const head=`<div class="top"><div><h3>${esc(p.n)}</h3><div class="meta">${esc(p.ft)} ft · ${esc(p.mp)}${p.note?' · '+esc(p.note):''}</div></div><div class="eta">${fmt(p.at,p.tz)}<br><span class="tag${l=='Daylight'?'':' dark'}">${l}</span></div></div>`;
+ const lk=`<div class="links noprint">${links.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}</div>`;
+ if(!x)return`<div class="card">${head}<p class="txt">No forecast loaded for this pass yet.</p>${lk}</div>`;
+ const h=x.h,stale=x.d.at&&Date.now()-x.d.at>6*3600e3;
+ const nums=[
+  ['Temperature',h?h.temperature+'°F':'–',h&&h.temperature<=32],
+  ['Chance of precip',h&&h.pop!=null?h.pop+'%':'–',(h?.pop||0)>=60],
+  ['Snow, 12 h before',inch(x.snow12),mmIn(x.snow12)>=2],
+  ['Snow, ±3 h of you',inch(x.snowNear),mmIn(x.snowNear)>=1],
+  ['Wind / gusts, mph',h?`${esc(h.windSpeed.replace(' mph',''))}${x.gust?' / '+x.gust:''}`:'–',x.gust>=35],
+  ['Snow level',x.sl!=null?x.sl.toLocaleString()+' ft':'–',false]
+ ];
+ if(mmIn(x.ice)>=0.01)nums.push(['Ice',mmIn(x.ice).toFixed(2)+'"',true]);
+ const day=periodAt(x.d.daily,p.at);
+ const alerts=x.d.alerts.map(a=>{const on=x.act.includes(a);return`<div class="alert${on?'':' later'}"><b>${esc(a.event)}</b> ${on?'in effect when you get there':'(issued, but not in effect at your time)'}<br>${esc(a.headline||'')}</div>`}).join('');
+ const i=h?x.d.hourly.findIndex(z=>z.startTime===h.startTime):-1,win=i<0?[]:x.d.hourly.slice(Math.max(0,i-4),i+5);
+ const strip=win.length?`<div class="hrs">${win.map(z=>`<div class="hr${z.startTime===h.startTime?' now':''}">${hr(Date.parse(z.startTime),p.tz)}<i>${z.temperature}°</i>${z.pop??0}%</div>`).join('')}</div>`:'<p class="txt meta">Your arrival is past the end of the NWS hourly forecast (about 6½ days out).</p>';
+ return`<div class="card">${head}
+ ${stale?`<p class="txt" style="color:var(--amber)">Saved forecast from ${ago(x.d.at)}. Refetch when you have signal.</p>`:''}
+ ${h?`<p class="txt"><b>${esc(h.shortForecast)}</b></p>`:''}
+ <div class="nums">${nums.map(([lb,v,hot])=>`<div class="num${hot?' hot':''}"><b>${v}</b><span>${lb}</span></div>`).join('')}</div>
+ ${alerts}${strip}
+ ${day?`<p class="txt"><b>${esc(day.name)}:</b> ${esc(day.detailedForecast)}</p>`:''}
+ ${lk}</div>`;
+}
+
+// ---- checklist
+const PACK=['Tire chains in the car (Washington requires AWD vehicles to carry them when chains are posted)','Mobil 1 5W-20, a funnel and rags','Full tank leaving Bozeman','Winter washer fluid, topped up','Ice scraper and snow brush','Small shovel','Blankets or sleeping bags, warm gloves, hats and boots','Water and snacks for a long closure','Phone chargers and a power bank','Flashlight or headlamp','Jumper cables','Printed or PDF trip sheet from this page','Opened this page online the night before, so the forecast is saved','Checked WSDOT, Idaho 511 and Montana 511 right before leaving'];
+function renderPack(){const done=store.get('.pack')||{};$('packList').innerHTML='<h3>Packing and prep</h3>'+PACK.map((t,i)=>`<label><input type="checkbox" id="pk${i}" ${done[i]?'checked':''}> ${esc(t)}</label>`).join('');
+ $('packList').addEventListener('change',e=>{const d=store.get('.pack')||{};d[e.target.id.slice(2)]=e.target.checked;store.set('.pack',d)})}
+
+// ---- inputs
+const IDS=['dep','mph','fmin','meal','swap','mpg','tank','res','pMT','pID','pWA','idfill'];
+function saveInputs(){const o={};for(const i of IDS)o[i]=$(i).type=='checkbox'?$(i).checked:$(i).value;store.set('.in2',o)}
+function loadInputs(){const o=store.get('.in2');if(o)for(const i of IDS)if(i in o){if($(i).type=='checkbox')$(i).checked=o[i];else $(i).value=o[i]}}
+
+$('f').addEventListener('submit',e=>{e.preventDefault();render()});
+for(const i of IDS)$(i).addEventListener('change',render);
+document.querySelectorAll('[data-d]').forEach(b=>b.addEventListener('click',()=>{$('dep').value=b.dataset.d;render()}));
+document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{$('mph').value=b.dataset.s;render()}));
+$('reload').addEventListener('click',loadAll);
+$('print').addEventListener('click',()=>window.print());
+addEventListener('online',loadAll);
+loadInputs();renderPack();render();
+setBanner(fetchedAt?`Showing the forecast saved ${ago(fetchedAt)}. Checking for a newer one…`:'Fetching forecasts from the National Weather Service…',fetchedAt?'warn':'');
+loadAll();
+if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

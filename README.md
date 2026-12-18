@@ -1,2 +1,18 @@
-# I-90-Travel-Planner
-Winter road trip planner for I-90, Bozeman to Seattle area. Enter a departure time to see when you'll hit each mountain pass with live NWS forecasts, snow totals and alerts, plus fuel stops and cost, daylight at each pass, backup stops, and an offline mode for no-signal stretches.
+# I-90 Travel Planner
+
+Winter road trip planner for I-90, Bozeman to the Seattle area.
+
+**Open it:** https://thetman7676.github.io/I-90-Travel-Planner/
+
+Enter a departure time and it shows:
+
+- When you'll reach Homestake, Lookout, Fourth of July and Snoqualmie passes
+- The live National Weather Service forecast for each pass at that hour: temperature, snow, wind, chance of precipitation and any winter alerts
+- A fuel plan with stops and cost (premium), sunrise and sunset, and whether each pass is crossed in the dark
+- Backup overnight stops, Washington's chain rules and a packing checklist
+
+## On your phone
+
+Open the link in Chrome, then tap the menu (⋮) and choose **Add to Home screen**. Open it once while you have signal before you leave. It saves the latest forecast and still works in dead zones, showing how old the forecast is.
+
+Forecast data comes from api.weather.gov. Drive times are estimates; always check WSDOT, Idaho 511 and Montana 511 before each pass.
